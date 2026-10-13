@@ -12,29 +12,27 @@ blind spots.
 
 ## 1. Architecture (as built)
 
+```mermaid
+flowchart TD
+    repo["Target repository"] --> extract["B1 · Extract functions and module code"]
+    extract --> scan["B2 · LLM scan"]
+    extract --> library["Library scanner · hidden sinks"]
+    extract --> helpers["Deterministic checks · secrets, models, config"]
+    scan --> merge["Merge duplicates and sources"]
+    library --> merge
+    helpers --> merge
+    merge -->|Needs verification| verify["B3 · Skeptical LLM verification"]
+    merge -->|Helper-proven findings| report["Report findings, fixes, and coverage"]
+    verify --> report
 ```
-        Target repo  (C · C++ · Java · JS · Python — any)
-                            │
- [B1] EXTRACT   Opengrep parses every language → functions + module code   CPU
-                (multilang_loader.py + extract.yaml)
-                            │
-        ┌───────────────────┴───────────────────┐
-        ▼ (LLM engine)                            ▼ (deterministic helpers, --full / --env)
- [B2] SCAN per function     scanner.py       library scanner → hidden sinks   CPU
-      "is this vulnerable?"                   (library_scanner.py + detectors.py)
-      → cwe/severity/why/fix                  secrets · model-pickle · config
-        │                                     (extra_checkers.py)  [CERTAIN, no LLM]
-        └───────────────────┬───────────────────┘
-                            ▼
- [DEDUP] MERGE BY WEAKNESS (file, CWE) BEFORE verify   scanner.py            CPU
-         collapse duplicates · helper-proven → skip verify · merge provenance
-                            ▼
- [B3] VERIFY  skeptic LLM: "can untrusted data really reach it?"  verifier.py  LLM
-              drop false alarms · type-aware (secrets/crypto skip dataflow test)
-                            ▼
- [REPORT]  findings + fixes + Findings-by-source table + evidence level +
-           coverage limits + Quality Gate (PASS/FAIL/INCOMPLETE)   reporter.py  CPU
-```
+
+- **Extract:** Opengrep parses source into functions and module code.
+- **Scan:** the LLM reviews each function; `--env` adds library analysis and `--full` adds deterministic checks.
+- **Merge:** findings are grouped by file and CWE before verification; contributing sources are retained.
+- **Verify:** a second LLM pass reviews candidates. Helper-proven findings bypass it; secrets and crypto use type-aware checks.
+- **Report:** findings include evidence and fixes, coverage limits, and a **PASS / FAIL / INCOMPLETE** quality gate.
+
+Extraction, library analysis, deterministic checks, merging, and reporting run on the CPU. The scan and verification stages use the local LLM.
 
 ---
 
@@ -66,6 +64,7 @@ python -m final.reporter <repo> --model qwen2.5-coder:7b --env <conda-env> --ful
 # lighter/faster, gentler on a laptop GPU
 python -m final.reporter <repo> --model qwen2.5-coder:3b --full --sleep 1
 ```
+
 - `--env <conda-env>` enables the library scanner (needs the repo's libraries installed).
 - `--full` adds the deterministic helpers.
 - `--sleep N` pauses N s after each LLM call (GPU cooldown). Default model `qwen2.5-coder:7b`.
@@ -105,6 +104,7 @@ trigger condition. True black-box endpoint testing is a separate mode, out of sc
 ## 5. Results
 
 ### 5a. Time distribution (Method B, ~30 units, representative)
+
 | Stage | Share | Note |
 |---|---:|---|
 | B1 extract (CPU) | ~5 % | Opengrep parse |
@@ -115,12 +115,14 @@ The LLM is ~95 % of wall-clock → the highest-leverage optimisation is **not se
 redundant work** (hence the pre-verify dedup) and capping output (the crash fix).
 
 ### 5b. Per-source contribution (who found what)
+
 | Repo | LLM scan | Library scanner (hidden sinks) | Helpers | Dedup saved |
 |---|---:|---:|---:|---:|
 | uav | 11 | **4** (incl. the `YOLO()` sinks pure B missed) | 0 | **4 verify calls** |
 | test_repo | 16 | 0 | 3 | 0 |
 
 ### 5c. Detection quality (recall / precision / specificity)
+
 | Dataset | Lang | Config | Recall | Precision | Specificity |
 |---|---|---|---:|---:|---:|
 | Our paired set | Py | **B + helpers** (3B) | **100 %** | 93 % | 92 % |
@@ -136,6 +138,7 @@ scanner gives the hidden-sink precision** no general tool matched; **3B favours 
 ---
 
 ## 6. Honest limitations
+
 1. **Recall is bounded by candidate generation** — made visible via coverage limits.
 2. **Method B over-flags** on hard/out-of-distribution code (low specificity); the
    verifier mitigates but does not remove it.
