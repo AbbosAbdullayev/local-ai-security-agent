@@ -1,0 +1,48 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# --- Agent output (reports/findings can contain sensitive paths & code) ---
+reports/
+data/
+final/data/
+final/docs/out/
+openant-style/out/
+
+# --- Secrets / tokens: NEVER commit ---
+*.token
+*token
+.sonar_token
+*.pem
+*.key
+
+# --- Scratch / local noise ---
+*.log
+.DS_Store
+.ipynb_checkpoints/
+
+# --- Confidential / third-party: do NOT redistribute (even in a private repo) ---
+# Safia's case study document + copyrighted research papers.
+*.pdf
+
+# --- Large external / cloned datasets (keep them out of the repo) ---
+benchmark/community_rules/
+benchmark/results/heldout_*/
+benchmark/results/uav_scan/
+chrome_langchain_db/
+
+# --- Local reference only: NOT part of the shared submission ---
+# (anchored to repo root with a leading slash so final/docs/ is NOT affected)
+/security_agent/
+/openant-style/
+/docs/
+/targets/
+
+# --- Editor/OS ---
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,142 @@
+[
+  {
+    "file": "vuln/unsafe_pickle.py",
+    "cwe": "CWE-502",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/unsafe_pickle.py",
+    "cwe": "CWE-502",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/unsafe_torch.py",
+    "cwe": "CWE-502",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/unsafe_torch.py",
+    "cwe": "CWE-502",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/unsafe_yaml.py",
+    "cwe": "CWE-502",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/unsafe_yaml.py",
+    "cwe": "CWE-502",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/unsafe_numpy.py",
+    "cwe": "CWE-502",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/unsafe_numpy.py",
+    "cwe": "CWE-502",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/code_eval.py",
+    "cwe": "CWE-94",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/code_eval.py",
+    "cwe": "CWE-94",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/shell_inject.py",
+    "cwe": "CWE-78",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/shell_inject.py",
+    "cwe": "CWE-78",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/sql_inject.py",
+    "cwe": "CWE-89",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/sql_inject.py",
+    "cwe": "CWE-89",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/path_traversal.py",
+    "cwe": "CWE-22",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/path_traversal.py",
+    "cwe": "CWE-22",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/hardcoded_secret.py",
+    "cwe": "CWE-798",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/hardcoded_secret.py",
+    "cwe": "CWE-798",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/tls_disabled.py",
+    "cwe": "CWE-295",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/tls_disabled.py",
+    "cwe": "CWE-295",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/trust_remote_code.py",
+    "cwe": "CWE-94",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/trust_remote_code.py",
+    "cwe": "CWE-94",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/weak_hash.py",
+    "cwe": "CWE-327",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/weak_hash.py",
+    "cwe": "CWE-327",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/dill_load.py",
+    "cwe": "CWE-502",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/dill_load.py",
+    "cwe": "CWE-502",
+    "expected": "safe"
+  },
+  {
+    "file": "vuln/exec_config.py",
+    "cwe": "CWE-94",
+    "expected": "vulnerable"
+  },
+  {
+    "file": "safe/exec_config.py",
+    "cwe": "CWE-94",
+    "expected": "safe"
+  }
+]

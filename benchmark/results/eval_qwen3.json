@@ -1,0 +1,16 @@
+{
+  "model": "qwen3:8b",
+  "rules": "base",
+  "engine": "opengrep",
+  "full": false,
+  "tp": 14,
+  "fp": 0,
+  "tn": 11,
+  "fn": 0,
+  "noise": 3,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "specificity": 1.0,
+  "cwe_accuracy": 1.0
+}

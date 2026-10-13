@@ -1,0 +1,17 @@
+=== FINAL CLEAN COMPARISON: Method A vs B on test set (qwen2.5-coder) ===
+>>> METHOD a
+  Confusion:  TP=14  FN=0  FP=0  TN=11  (cross-CWE noise=3)
+  Recall      (found real bugs)   : 100%
+  Precision   (reports are real)  : 100%
+  F1                              : 1.00
+  Specificity (saw the fix worked): 100%
+  CWE correct (of found)          : 100%
+
+>>> METHOD b
+  Confusion:  TP=14  FN=0  FP=2  TN=7  (cross-CWE noise=5)
+  Recall      (found real bugs)   : 100%
+  Precision   (reports are real)  : 88%
+  F1                              : 0.93
+  Specificity (saw the fix worked): 78%
+  CWE correct (of found)          : 64%
+

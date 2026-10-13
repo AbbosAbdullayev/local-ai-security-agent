@@ -1,0 +1,81 @@
+# Multi-language EXTRACTION rules (not security rules).
+# Opengrep already contains parsers for 30+ languages, so we reuse it as our
+# parser instead of adding tree-sitter. Two jobs:
+#   fn-<lang>   : where functions are DEFINED  (-> Step 1, unified IR)
+#   call-<lang> : which functions are CALLED   (-> Step 3 context / sink labelling)
+# Rule ids end with the language so the caller can tell them apart.
+
+rules:
+  # ---------------- function definitions ----------------
+  - id: fn-python
+    languages: [python]
+    severity: INFO
+    message: function definition
+    pattern: |
+      def $F(...):
+          ...
+
+  - id: fn-c
+    languages: [c]
+    severity: INFO
+    message: function definition
+    pattern-either:
+      - pattern: |
+          $RET $F(...) { ... }
+      - pattern: |
+          $RET *$F(...) { ... }
+      - pattern: |
+          static $RET $F(...) { ... }
+
+  - id: fn-java
+    languages: [java]
+    severity: INFO
+    message: function definition
+    # NOTE: "$MOD $RET $F(...) {...}" is NOT valid here - Opengrep rejects it and
+    # that silently disables the whole rule. The plain form already covers
+    # modifiers such as `public`/`static`.
+    pattern: |
+      $RET $F(...) { ... }
+
+  - id: fn-js
+    languages: [js]
+    severity: INFO
+    message: function definition
+    pattern-either:
+      - pattern: |
+          function $F(...) { ... }
+      - pattern: |
+          $F = (...) => { ... }
+      - pattern: |
+          $F = function(...) { ... }
+
+  # ---------------- calls ----------------
+  - id: call-python
+    languages: [python]
+    severity: INFO
+    message: call
+    pattern-either:
+      - pattern: $F(...)
+      - pattern: $OBJ.$F(...)
+
+  - id: call-c
+    languages: [c]
+    severity: INFO
+    message: call
+    pattern: $F(...)
+
+  - id: call-java
+    languages: [java]
+    severity: INFO
+    message: call
+    pattern-either:
+      - pattern: $F(...)
+      - pattern: $OBJ.$F(...)
+
+  - id: call-js
+    languages: [js]
+    severity: INFO
+    message: call
+    pattern-either:
+      - pattern: $F(...)
+      - pattern: $OBJ.$F(...)
