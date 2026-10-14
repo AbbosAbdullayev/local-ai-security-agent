@@ -8,23 +8,28 @@ A security agent that reads a codebase and finds vulnerabilities using a **local
 
 ```mermaid
 flowchart TD
-    A["Target repository"]
-    B["Stage 1 · Parsing &amp; Function Extraction"]
-    C["Stage 2 · Scanning<br/>LLM review · Library analysis · Deterministic checks"]
-    D["Stage 3 · Merge &amp; Deduplication"]
-    E["Stage 4 · Verification"]
-    F["Stage 5 · Reporting"]
-    A --> B --> C --> D --> E --> F
+    repo["Target repository"] --> extract["Parsing &amp; function extraction"]
+    extract --> scan["LLM function scan"]
+    repo --> library["Library scanner · hidden sinks"]
+    repo --> helpers["Deterministic checks · secrets, models, config"]
+    scan --> merge["Merge &amp; deduplicate by weakness"]
+    library --> merge
+    helpers --> merge
+    merge -->|Needs verification| verify["Skeptical LLM verification"]
+    merge -->|Helper-proven findings| report["Report · findings, fixes, coverage"]
+    verify --> report
 
-    classDef stage fill:#e6f2ff,stroke:#4a90d9,stroke-width:1px,color:#0b2545;
-    class A,B,C,D,E,F stage;
+    classDef stage fill:#e8f2fd,stroke:#bcd7f0,stroke-width:1px,color:#15559e;
+    class repo,extract,scan,library,helpers,merge,verify,report stage;
 ```
 
 - **Parsing** — Opengrep splits the source (any language) into functions and module-level code.
 - **Scanning** — the LLM reviews each function; `--env` adds library analysis (hidden sinks like `YOLO()→torch.load`), and `--full` adds deterministic checks (secrets, model files, config/IaC).
-- **Merge & Deduplication** — candidates for the same `(file, CWE)` collapse into one weakness *before* the costly verify; every contributing source is kept for provenance.
-- **Verification** — a second, skeptical LLM pass drops false alarms; secrets/crypto and helper-proven findings use type-aware handling instead of the reachability check.
+- **Merge & deduplication** — candidates for the same `(file, CWE)` collapse into one weakness *before* the costly verify; every contributing source is kept for provenance.
+- **Verification** — a skeptical second LLM pass drops false alarms; secrets/crypto and helper-proven findings bypass the reachability check (type-aware).
 - **Reporting** — findings with evidence and fixes, a *findings-by-source* table, coverage limits, and a **PASS / FAIL / INCOMPLETE** gate (a PASS never means "secure").
+
+Parsing, library analysis, deterministic checks, merging, and reporting run on the CPU; only the scan and verification stages use the local LLM.
 
 ---
 
