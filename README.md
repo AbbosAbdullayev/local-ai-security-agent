@@ -37,9 +37,9 @@ Simplest — one command (handles the conda env, checks Ollama, uses sensible de
 Or call the module directly (Python 3.10+ required):
 ```bash
 # full agent: LLM-per-function (any language) + library scanner (hidden sinks) + helpers
-python -m final.reporter <repo> --model qwen2.5-coder:7b --env <conda-env> --full
+python3 -m final.reporter <repo> --model qwen2.5-coder:7b --env <conda-env> --full
 # lighter / gentler on a lower GPU
-python -m final.reporter <repo> --model qwen2.5-coder:3b --full --sleep 1
+python3 -m final.reporter <repo> --model qwen2.5-coder:3b --full --sleep 1
 ```
 
 Output:
