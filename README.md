@@ -3,8 +3,8 @@
 A security agent that reads a codebase and finds vulnerabilities, security and potential
 risks using a **local** model (Ollama).
 
-- everything runs offline
-- nothing leaves the machine
+- Everything runs offline
+- Nothing leaves the machine
 
 
 ## Architecture

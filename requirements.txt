@@ -1,6 +1,0 @@
-# No third-party Python packages are required — the agent uses only the standard library.
-#
-# The external tools it needs are NOT pip-installable; see final/docs/SETUP.md:
-#   - Python 3.10+
-#   - Ollama + a local model (e.g. qwen2.5-coder:7b)
-#   - Opengrep  (a single local binary)
