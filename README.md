@@ -1,14 +1,30 @@
-# Local AI Security Agent — Safia ML Engineer Case Study
+# Local AI Security Agent Case Study
 
 A security agent that reads a codebase and finds vulnerabilities using a **local** model
 (Ollama) — **everything runs offline; nothing leaves the machine.**
 
-> The case study's real question isn't *"can it find vulnerabilities?"* but
-> *"how do you make an AI reason like a useful security-focused coding agent?"*
-> My answer: **cheap exact tools find and contextualise candidates; the local LLM judges
-> and explains; and the agent is always honest about what it did not check.**
 
-The shipped agent is the **`final/`** package.
+## Architecture
+
+```mermaid
+flowchart TD
+    A["Target repository"]
+    B["Stage 1 · Parsing &amp; Function Extraction"]
+    C["Stage 2 · Scanning<br/>LLM review · Library analysis · Deterministic checks"]
+    D["Stage 3 · Merge &amp; Deduplication"]
+    E["Stage 4 · Verification"]
+    F["Stage 5 · Reporting"]
+    A --> B --> C --> D --> E --> F
+
+    classDef stage fill:#e6f2ff,stroke:#4a90d9,stroke-width:1px,color:#0b2545;
+    class A,B,C,D,E,F stage;
+```
+
+- **Parsing** — Opengrep splits the source (any language) into functions and module-level code.
+- **Scanning** — the LLM reviews each function; `--env` adds library analysis (hidden sinks like `YOLO()→torch.load`), and `--full` adds deterministic checks (secrets, model files, config/IaC).
+- **Merge & Deduplication** — candidates for the same `(file, CWE)` collapse into one weakness *before* the costly verify; every contributing source is kept for provenance.
+- **Verification** — a second, skeptical LLM pass drops false alarms; secrets/crypto and helper-proven findings use type-aware handling instead of the reachability check.
+- **Reporting** — findings with evidence and fixes, a *findings-by-source* table, coverage limits, and a **PASS / FAIL / INCOMPLETE** gate (a PASS never means "secure").
 
 ---
 
@@ -17,8 +33,8 @@ The shipped agent is the **`final/`** package.
 Simplest — one command (handles the conda env, checks Ollama, uses sensible defaults):
 ```bash
 ./run.sh <repo-path>
-./run.sh <repo-path> --model qwen2.5-coder:3b --sleep 1   # laptop-friendly
-./run.sh <repo-path> --env agent                          # also enable the library scanner
+./run.sh <repo-path> --model qwen2.5-coder:3b --sleep 1   # low gpu RAM friendly (8GB)
+./run.sh <repo-path> --env agent                          # enable the library scanner
 ```
 
 Or call the module directly:
@@ -26,7 +42,7 @@ Or call the module directly:
 conda activate agent
 # full agent: LLM-per-function (any language) + library scanner (hidden sinks) + helpers
 python -m final.reporter <repo> --model qwen2.5-coder:7b --env <conda-env> --full
-# lighter / gentler on a laptop GPU
+# lighter / gentler on a lower GPU
 python -m final.reporter <repo> --model qwen2.5-coder:3b --full --sleep 1
 ```
 
@@ -35,27 +51,6 @@ Prereq: `ollama serve` running locally with `qwen2.5-coder:7b` (or `:3b`) pulled
 Output → `reports/report.md` (human) and `reports/findings.json` (machine, in the
 reporting shape Safia's email asks for: description · affected · steps · impact · evidence
 · recommendation · methodology).
-
----
-
-## What it does (in one picture)
-
-```
-repo → [B1] Opengrep parses any language → functions
-         ├─ [B2] LLM reads each function  ────────────┐
-         ├─ library scanner → hidden sinks (YOLO→torch.load)
-         └─ helpers: secrets · model-pickle (no execute) · config
-                     │  merge + DEDUP by weakness  (saves GPU: verify once per weakness)
-                     ▼
-         [B3] skeptic LLM verify → drop false alarms
-                     ▼
-         report + "findings by source" + coverage limits + PASS/FAIL/INCOMPLETE gate
-```
-
-- **Multi-language** (C/C++/Java/JS/Python) — the LLM needs no per-language rules.
-- **Library scanner** recovers hidden sinks the LLM alone misses (measured on a real UAV repo).
-- **Merge+dedup before verify** — the same weakness is never sent to the LLM twice.
-- **Honest** — evidence levels, coverage limits, and a gate where PASS never means "secure".
 
 ---
 

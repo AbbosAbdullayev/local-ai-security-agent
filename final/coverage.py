@@ -1,9 +1,6 @@
 """
-Coverage & limits reporting  (transparency: A1 map + A6 coverage limits).
-
-The agent should say not only WHAT it found, but WHAT IT LOOKED AT and WHAT IT
-COULD NOT CHECK. This turns the recall limit (shared by all SAST) into an honest,
-visible statement instead of silence. No LLM, no new dependency - just counting.
+Coverage reporting: say what was looked at and, honestly, what was not.
+Turns the usual static-analysis blind spot into a visible statement. No LLM, just counting.
 """
 import os
 from collections import Counter
@@ -14,9 +11,8 @@ EXT_LANG = {".py": "Python", ".c": "C", ".h": "C", ".cpp": "C++", ".cc": "C++",
             ".cxx": "C++", ".java": "Java", ".js": "JavaScript", ".ts": "TypeScript",
             ".go": "Go", ".rb": "Ruby", ".php": "PHP", ".cs": "C#", ".rs": "Rust"}
 
-# What each method can actually analyse today.
-METHOD_A_LANGS = {"Python"}                                   # our rules are Python-only
-METHOD_B_LANGS = {"Python", "C", "C++", "Java", "JavaScript"}  # Opengrep parsers we use
+# Languages we can parse and scan (the Opengrep parsers we rely on).
+SUPPORTED_LANGS = {"Python", "C", "C++", "Java", "JavaScript"}
 
 
 def survey(repo: str) -> dict:
@@ -44,13 +40,12 @@ def survey(repo: str) -> dict:
             "skipped_media": sorted(skipped_media)}
 
 
-def coverage_report(repo: str, method: str, full: bool) -> list[str]:
-    """Human-readable 'what I checked / could not check' lines."""
+def coverage_report(repo: str, full: bool) -> list[str]:
+    """Build the 'what I checked / could not check' lines for the report."""
     s = survey(repo)
-    can = METHOD_A_LANGS if method == "a" else METHOD_B_LANGS
     present = s["by_lang"]
-    covered = {l: n for l, n in present.items() if l in can}
-    uncovered = {l: n for l, n in present.items() if l not in can}
+    covered = {l: n for l, n in present.items() if l in SUPPORTED_LANGS}
+    uncovered = {l: n for l, n in present.items() if l not in SUPPORTED_LANGS}
 
     lines = []
     if covered:
@@ -60,22 +55,24 @@ def coverage_report(repo: str, method: str, full: bool) -> list[str]:
                      "and Dockerfile/Terraform/shell for misconfigurations.")
     # the honest part: what was NOT analysed
     limits = []
+    from final.detectors import opengrep_available
+    if not opengrep_available():
+        limits.append("Source code was NOT analyzed: Opengrep not found, so parsing and the "
+                      "code scan were skipped (only secrets/model/config helpers ran). "
+                      "Install Opengrep for a real code review.")
     if uncovered:
-        limits.append("Code present but NOT analyzed by this method: "
-                      + ", ".join(f"{n} {l}" for l, n in sorted(uncovered.items()))
-                      + (" (Method A has no rules for these; try --method b)"
-                         if method == "a" else ""))
+        limits.append("Code present but NOT analyzed (no parser for these languages): "
+                      + ", ".join(f"{n} {l}" for l, n in sorted(uncovered.items())))
     if s["skipped_media"]:
         limits.append("Skipped data/media folders (no source code): "
                       + ", ".join(s["skipped_media"]))
     if s["other_files"]:
         limits.append(f"{s['other_files']} non-code file(s) not analyzed for code vulnerabilities.")
-    limits.append("Detection is bounded by the rules/scanner (Method A) or the model "
-                  "(Method B): a weakness with no matching rule or that the model misses "
+    limits.append("Detection is bounded by what the model flags: a weakness it misses "
                   "will not appear. Absence of findings is NOT proof of safety.")
     return lines, limits
 
 
 def gaps(findings) -> list:
-    """A3: spots the agent could not fully confirm (flagged 'needs review')."""
+    """Findings the agent flagged as unsure (shown under 'needs review')."""
     return [f for f in findings if getattr(f, "label", "") == "hotspot" and f.kept]

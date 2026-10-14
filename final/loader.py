@@ -1,19 +1,15 @@
 """
-Shared primitives: the Function record, the file walker, and the skip lists.
-
-(Method B parses code with Opengrep in multilang_loader.py; the Python-`ast`
-function splitter from Method A is not part of the winner.)
+Shared primitives: the Function record, the source-file walker, and the skip lists.
 """
 import os
 from dataclasses import dataclass
 
-# Folders that are not "our" code (libraries, caches, git history)
+# Folders that hold no source code of ours (libraries, caches, git history).
 SKIP_DIRS = {".git", "venv", ".venv", "env", "node_modules", "__pycache__",
              "site-packages", "build", "dist"}
 
-# Large data/media folders: scanning thousands of images wastes time and holds
-# no source code. Skipped by the file walkers (names are specific to avoid
-# hiding config folders like "data/" which may contain config.yaml).
+# Data/media folders: thousands of images, no code. Named specifically so we don't
+# hide a "data/" that actually holds config files.
 MEDIA_DIRS = {"images", "imgs", "img", "dataset", "datasets", "frames",
               "annotations", "labels", "checkpoints", "weights", "runs"}
 

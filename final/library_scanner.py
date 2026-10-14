@@ -1,19 +1,8 @@
 """
-STEP 2 booster - Library scanner (automatic, no AI).
-
-Problem: our base rules only know a fixed list of dangerous calls. They miss
-sinks HIDDEN inside libraries, e.g. ultralytics.YOLO("x.pt") secretly calls
-torch.load(weights_only=False). Adding every library name by hand does not scale.
-
-Solution (OpenAnt-style call-graph following, pointed at libraries):
-  1. See which library symbols the repo uses        (e.g. YOLO from ultralytics)
-  2. Read that library's own source on disk
-  3. Follow the call graph from the symbol
-  4. If it reaches a known dangerous loader -> auto-generate a rule for the symbol
-No manual per-name rules; a new library is handled by reading it.
-
-Run alone:
-  python -m final.library_scanner <repo> --site <target-env site-packages>
+Finds dangerous loaders hidden inside libraries (e.g. ultralytics.YOLO secretly calls
+torch.load). It reads an installed library's source, follows the call graph from each
+symbol the repo uses, and writes a rule when a symbol reaches an unsafe loader. No
+manual per-library list to maintain — a new library is handled just by reading it.
 """
 import argparse
 import ast

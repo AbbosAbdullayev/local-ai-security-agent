@@ -1,16 +1,7 @@
 """
-Directory-wide checkers (the non-code branches of the router).
-
-These cover findings that live OUTSIDE source code. They are "certain" findings
-(a real secret, a dangerous pickle opcode), so they skip the AI judge (Steps 4-5)
-and go straight to the report.
-
-Branches here (all offline, no downloads):
-  1. secret_scan   - secrets in ANY text file (yaml, cfg, env, ini, sh, txt...)
-  2. model_scan    - dangerous opcodes in model files (.pt/.pkl/.pth) WITHOUT
-                     executing them (uses pickletools, a disassembler)
-
-Run alone:  python -m final.extra_checkers <repo>
+Checks for things that live outside source code: secrets in any text file, and
+dangerous opcodes in model files (.pt/.pkl) read WITHOUT executing them. These are
+certain, so they skip the LLM and go straight to the report.
 """
 import argparse
 import io
@@ -20,7 +11,6 @@ import re
 import zipfile
 
 from final.core import Finding
-from final.loader import find_python_files  # reused only for SKIP_DIRS logic
 from final.loader import SKIP_DIRS
 
 # ---- which files to read as text (skip big binaries/media) ----
@@ -62,7 +52,7 @@ def _iter_files(repo: str):
 
 
 def _mk(file, line, cwe, rule, sev, why, fix) -> Finding:
-    """A directory finding is already certain -> kept, confirmed, no AI needed."""
+    """Build a certain finding: kept as-is, no LLM check needed."""
     return Finding(file=file, line=line, cwe=cwe, rule_id=rule, label="vulnerable",
                    severity=sev, confidence=1.0, why=why, fix=fix,
                    data_origin="found by a directory checker (no LLM)",

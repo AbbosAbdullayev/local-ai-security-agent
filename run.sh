@@ -49,4 +49,4 @@ echo "▶ scanning: $REPO"
 python -m final.reporter "$REPO" "$@"
 
 echo ""
-echo "✓ done.  Report: reports/report.md   Findings: reports/findings.json"
+echo "✓ done."

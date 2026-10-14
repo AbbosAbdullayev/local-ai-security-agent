@@ -1,22 +1,8 @@
 """
-STEP 5 - AI double-check (the verifier).
-
-Input : a Finding from Step 4 + its code
-Output: the same Finding, now with a skeptical second opinion:
-        verdict = reachable | not_reachable | uncertain
-        kept    = True  -> keep it
-                  False -> drop it (false alarm)
-
-Why: the analyst (Step 4) can be over-eager. Here we ask the OPPOSITE question
-on purpose - "argue AGAINST this finding" - so false alarms get removed.
-A tool that cries wolf gets ignored.
-
-Mapping:
-  reachable      -> keep, label stays vulnerable
-  not_reachable  -> DROP (it was a false alarm)
-  uncertain      -> keep but mark as hotspot (a human should check)
-
-Run alone:  python -m final.verifier <repo> --env <env-name> [--model qwen3:8b]
+The verifier: a skeptical second pass over each finding. The scan can be over-eager,
+so here we ask the opposite question — "can untrusted data really reach this?" — to
+drop the false alarms. reachable -> keep · not_reachable -> drop · uncertain -> keep
+for a human to check.
 """
 from final.core import DEFAULT_MODEL, Finding, ask_ollama
 from final.context import Package
@@ -55,13 +41,11 @@ NON_DATAFLOW_RULES = {
     "trust-remote-code", "tls-verify-disabled",
 }
 
-# Same idea, keyed by CWE. This matters for Method B: its findings all carry
-# rule_id="llm-function-scan" (so NON_DATAFLOW_RULES never matches), yet the LLM
-# still reports secrets / weak crypto / disabled TLS. Without this, those would be
-# pushed through the reachability check and could be dropped as "not reachable"
-# (a false negative). Matching by CWE makes the skip work for BOTH methods.
-# NB: code-execution CWEs (94 injection, 502 deserialization, 78/89/22) are
-# deliberately NOT here - those ARE data-flow questions.
+# The same idea, keyed by CWE. The function-scan findings all carry
+# rule_id="llm-function-scan", so matching by rule name alone would miss them — yet the
+# LLM still reports secrets / weak crypto / disabled TLS. Matching by CWE keeps those out
+# of the reachability check, which would otherwise wrongly drop them as "not reachable".
+# Code-execution CWEs (94, 502, 78/89/22) are deliberately NOT here — those ARE data-flow.
 NON_DATAFLOW_CWES = {
     "CWE-798",  # hardcoded credentials
     "CWE-259",  # hardcoded password
@@ -79,14 +63,14 @@ def _is_non_dataflow(finding: Finding) -> bool:
 
 
 def verify(pkg: Package, finding: Finding, model: str = DEFAULT_MODEL) -> Finding:
-    # "safe" findings from Step 4 need no second check
+    # a finding already marked safe needs no second check
     if finding.label == "safe":
         finding.verdict = "not_reachable"
         finding.kept = False
         return finding
 
     # Non-data-flow findings: skip the reachability challenge (it does not apply).
-    # Keep the analyst's verdict; these are "always worth flagging".
+    # keep the scan's verdict; these are always worth flagging.
     if _is_non_dataflow(finding):
         finding.verdict = "not-dataflow"
         finding.verifier_note = "config/secret issue - reachability check does not apply; kept"
@@ -116,5 +100,4 @@ def verify(pkg: Package, finding: Finding, model: str = DEFAULT_MODEL) -> Findin
     return finding
 
 
-# The verifier is invoked by final.scanner.run_pipeline (the Method B pipeline);
-# it has no standalone CLI in the final package.
+# The verifier is invoked by run_pipeline; it has no standalone CLI.

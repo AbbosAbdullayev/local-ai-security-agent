@@ -1,27 +1,25 @@
 """
-STEP 2 - Find risky spots (candidates).
-
-Runs a rule engine locally with our rule files and returns a list of candidates.
-Which engine is used is chosen with --engine:
-    semgrep    Semgrep Community Edition (own conda env, metrics off)
-    opengrep   Opengrep, open fork of Semgrep (single binary, no telemetry,
-               cross-function taint inside a file with --taint-intrafile)
-Which rules are used is chosen with --rules:
-    base       our hand-written rules (security_agent/rules/base.yaml)
-    suggested  rules suggested by the local LLM for this repo (rule_suggester.py)
-    both       base + suggested
-
-Run alone:  python -m final.detectors <folder> --engine opengrep --rules both
+A thin wrapper around the Opengrep engine: run rule files offline and return
+Candidates. Used for the library-scanner's generated rules and the config checks.
 """
 import json
 import os
+import shutil
 import subprocess
 from dataclasses import dataclass
 
-# Opengrep is a single binary (checksum-verified download from its GitHub release).
-# Method B uses it only as the engine for the library scanner's generated rules.
-OPENGREP_BIN = os.getenv("OPENGREP_BIN", "/home/abo/.local/opt/opengrep/opengrep")
+# Opengrep is a single local binary (no telemetry). Find it in this order: the
+# OPENGREP_BIN env var, then the PATH, then the conventional ~/.local install location.
+OPENGREP_BIN = (os.getenv("OPENGREP_BIN")
+                or shutil.which("opengrep")
+                or os.path.expanduser("~/.local/opt/opengrep/opengrep"))
 SEVERITY = {"ERROR": "high", "WARNING": "medium", "INFO": "low"}
+
+
+def opengrep_available() -> bool:
+    """True if the Opengrep binary can be found and executed."""
+    return bool(shutil.which(OPENGREP_BIN)
+                or (os.path.isfile(OPENGREP_BIN) and os.access(OPENGREP_BIN, os.X_OK)))
 
 
 @dataclass
@@ -34,8 +32,8 @@ class Candidate:
     severity: str      # high / medium / low
     message: str
     code: str          # the flagged lines
-    rule_source: str   # "base" or "ai-suggested"
-    in_test: bool      # found in a test file -> lower priority later
+    rule_source: str   # which rule set matched (base / library / config)
+    in_test: bool      # true if it came from a test file
 
 
 def read_lines(path: str, start: int, end: int) -> str:
@@ -82,7 +80,3 @@ def run_engine(folder: str, rule_files: list[str], engine: str = "opengrep") -> 
             in_test="test" in os.path.basename(path).lower() or "/tests/" in path,
         ))
     return sorted(candidates, key=lambda c: (c.file, c.line))
-
-
-# Method B uses run_engine only via the library scanner (to run its auto-generated
-# rules). The Method-A rule-selection entry point (find_candidates) is not included.

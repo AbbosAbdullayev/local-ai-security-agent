@@ -1,22 +1,14 @@
 """
-Multi-language function extractor  (STEP 1 for METHOD B).
-
-Method A's loader.py uses Python `ast`, so it only handles Python.
-Here we reuse OPENGREP as the parser instead: it already contains parsers for
-30+ languages, so we get C, C++, Java, JavaScript and Python with no new
-dependency and no tree-sitter.
-
-Output is the SAME `Function` object Method A uses, so Steps 3-6 work unchanged
-(this is OpenAnt's "unified intermediate representation" idea).
-
-Run alone:  python -m final.multilang_loader <repo>
+Function extractor. Opengrep already ships parsers for 30+ languages, so we use it
+to turn every function — plus any top-level script code — into a Function record.
+That gives us C, C++, Java, JavaScript and Python with no extra dependency.
 """
 import argparse
 import json
 import os
 import subprocess
 
-from final.detectors import OPENGREP_BIN
+from final.detectors import OPENGREP_BIN, opengrep_available
 from final.loader import Function
 
 EXTRACT_RULES = os.path.join(os.path.dirname(__file__), "extract.yaml")
@@ -24,10 +16,19 @@ MAX_FN_LINES = 200          # skip enormous functions (they blow up the prompt)
 
 
 def extract_functions(repo: str) -> list[Function]:
-    """Parse every supported language with Opengrep -> list of Function."""
+    """Parse the repo with Opengrep and return one Function per function found."""
+    if not opengrep_available():
+        print("  ⚠  Opengrep not found — function parsing and the LLM scan are disabled; "
+              "only the deterministic helpers (secrets/model/config) will run.")
+        print("     Install Opengrep (a single local binary) or set OPENGREP_BIN for full "
+              "coverage. See SETUP.md.")
+        return []
     cmd = [OPENGREP_BIN, "scan", "--json", "-q", "--disable-version-check",
            "--config", EXTRACT_RULES, repo]
-    out = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True)
+    except (FileNotFoundError, OSError):
+        return []
     try:
         results = json.loads(out.stdout).get("results", [])
     except json.JSONDecodeError:
@@ -36,7 +37,7 @@ def extract_functions(repo: str) -> list[Function]:
     functions, seen = [], set()
     for r in results:
         rule = r["check_id"].split(".")[-1]
-        if not rule.startswith("fn-"):          # ignore the call-* rules here
+        if not rule.startswith("fn-"):          # only the function rules here
             continue
         path = r["path"]
         start, end = r["start"]["line"], r["end"]["line"]
@@ -57,9 +58,8 @@ def extract_functions(repo: str) -> list[Function]:
 
 
 def _module_level_code(repo: str, functions: list[Function]) -> list[Function]:
-    """Code OUTSIDE any function still matters - most ML scripts are top-level
-    (e.g. `model = torch.load(path)` at the file root). Mirrors Method A's
-    `<module>` handling so script code is not invisible."""
+    """Capture code outside any function (e.g. `model = torch.load(path)` at a script's
+    top level) as a <module> pseudo-function, so script-style code is still reviewed."""
     from final.loader import SKIP_DIRS
     covered: dict[str, set[int]] = {}
     for f in functions:
@@ -91,7 +91,7 @@ def _module_level_code(repo: str, functions: list[Function]) -> list[Function]:
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Multi-language function extractor (Method B Step 1)")
+    ap = argparse.ArgumentParser(description="Multi-language function extractor")
     ap.add_argument("repo")
     args = ap.parse_args()
     fns = extract_functions(args.repo)
