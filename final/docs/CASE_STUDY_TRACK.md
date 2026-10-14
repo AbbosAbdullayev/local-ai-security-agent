@@ -1,8 +1,7 @@
 # Case Study Track — how I approached the problem
 
-*Written for Safia's reviewers. This is the thinking journey: what I tried, what the
-evidence said, what I rejected, and why the final agent looks the way it does. The
-technical reference (architecture, numbers, how to run) is in `DECISIONS.md`.*
+The thinking behind the agent: what I tried, what the numbers showed, what I dropped,
+and why. Architecture and how-to-run details are in `DECISIONS.md`.
 
 ---
 
@@ -16,10 +15,10 @@ AI reason like a useful security-focused coding agent?"* I read that as three ob
    be **honest about what it did not check**.
 3. **Run locally and safely** — everything on one laptop, no data leaving the machine.
 
-My guiding principle, which every decision below serves:
+The principle behind every choice below:
 
-> **Cheap, exact tools find and contextualise candidates; the local LLM judges and
-> explains them; and the agent always states its blind spots.**
+> Cheap, exact tools find and contextualise candidates; the local LLM judges and explains
+> them; and the agent always states its blind spots.
 
 I started from Python + ML deserialization (pickle/`torch.load`) as a concrete beachhead,
 then deliberately generalised to any language and any weakness class.
@@ -70,9 +69,10 @@ cost, but on our targets it **silently dropped real vulnerabilities**: a recall 
 Its depth-3 dependency inlining *increased* tokens by 162 %. Good for huge server codebases;
 **wrong for a recall-first, any-language agent**. I kept only its vocabulary ideas.
 
-*(A failed-experiment I learned from: I first fed the LLM unbounded output. It rambled ~60 s
-per call and the sustained GPU load kept powering the laptop off. The cause was a missing
-`num_predict` cap — a software bug, not hardware. Capping output fixed it, ~60 s → ~2 s/call.)*
+One early mistake worth noting: I first let the LLM produce unbounded output. It rambled
+~60 s per call, and the sustained GPU load kept switching the laptop off. The cause was a
+missing `num_predict` cap — a code bug, not hardware. Capping the output fixed it
+(~60 s → ~2 s per call).
 
 ---
 
@@ -111,7 +111,7 @@ placed where it matters most for a *local* agent: **don't send the model redunda
 
 ---
 
-## 6. Honest limitations (stated on purpose)
+## 6. Limitations
 
 - **Recall is bounded by candidate generation** (shared by all SAST). The report's coverage
   limits make this visible, not silent.

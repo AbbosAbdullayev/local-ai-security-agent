@@ -30,7 +30,7 @@ export OPENGREP_BIN=/path/to/opengrep      # or just add `opengrep` to your PATH
 ```bash
 ./run.sh <repo-path>                        # one command, sensible defaults
 # or:
-python -m final.reporter <repo-path> --full --model qwen2.5-coder:7b
+python3 -m final.reporter <repo-path> --full --model qwen2.5-coder:7b
 ```
 `run.sh` activates the conda env `agent` if it exists; otherwise it just uses your current
 Python — no conda required.

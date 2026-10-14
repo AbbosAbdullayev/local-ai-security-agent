@@ -1,7 +1,7 @@
 # Decisions & Architecture — the `final/` agent
 
-*Technical reference for the shipped agent. The reasoning/journey (what was tried and
-rejected) is in `CASE_STUDY_TRACK.md`.*
+Technical reference for the agent. The reasoning and what-I-rejected story is in
+`CASE_STUDY_TRACK.md`.
 
 **One-line summary:** a local, multi-language security agent — the LLM reads every
 function, a library scanner and deterministic checkers catch what the LLM can't,
@@ -47,10 +47,10 @@ caps output and applies the optional cooldown.
 conda activate agent
 
 # full agent: LLM scan + library scanner (hidden sinks) + deterministic helpers
-python -m final.reporter <repo> --model qwen2.5-coder:7b --env <conda-env> --full
+python3 -m final.reporter <repo> --model qwen2.5-coder:7b --env <conda-env> --full
 
 # lighter/faster, gentler on a laptop GPU
-python -m final.reporter <repo> --model qwen2.5-coder:3b --full --sleep 1
+python3 -m final.reporter <repo> --model qwen2.5-coder:3b --full --sleep 1
 ```
 
 - `--env <conda-env>` enables the library scanner (needs the repo's libraries installed).
@@ -125,7 +125,7 @@ recall, 7B favours precision** (model is an operating-point choice, not a strict
 
 ---
 
-## 6. Honest limitations
+## 6. Limitations
 
 1. **Recall is bounded by candidate generation** — made visible via coverage limits.
 2. **The LLM scan over-flags** on hard/out-of-distribution code (low specificity); the
