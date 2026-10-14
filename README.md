@@ -10,13 +10,15 @@ A security agent that reads a codebase and finds vulnerabilities using a **local
   <img src="architecture.png" alt="Architecture of the local AI security agent" width="70%">
 </p>
 
-- **Extract** — Opengrep splits the source (any language) into functions and module-level code.
-- **Scanning** — the LLM reviews each function; `--env` adds library analysis , and `--full` adds deterministic checks (secrets, model files, config/IaC).
-- **Merge & deduplication** — candidates for the same `(file, CWE)` collapse into one weakness *before* the costly verify; every contributing source is kept for provenance.
-- **Verification** — a skeptical second LLM pass drops false alarms; secrets/crypto and helper-proven findings bypass the reachability check (type-aware).
-- **Report** — findings with evidence and fixes, a *findings-by-source* table, coverage limits, and a **PASS / FAIL / INCOMPLETE** gate (a PASS never means "secure").
+- **Extract** — Opengrep splits the source into functions (any language).
+- **Scanning** — the LLM reads each function and flags risks (`--env` and `--full` add library and config checks).
+- **Merge & deduplication** — the same weakness from several sources is kept once.
+- **Verification** — a skeptical second LLM pass drops false alarms.
+- **Report** — findings with fixes, coverage limits, and a PASS / FAIL / INCOMPLETE gate.
 
-Extraction, library analysis, deterministic checks, merging, and reporting run on the CPU; oThe scan and verification stages use the local LLM.
+**Usage**
+- **CPU** — parsing · library scan · helpers · merge · report
+- **LLM / GPU** — function scan · verify pass
 
 ---
 
@@ -40,9 +42,7 @@ python -m final.reporter <repo> --model qwen2.5-coder:3b --full --sleep 1
 
 Prereq: `ollama serve` running locally with `qwen2.5-coder:7b` (or `:3b`) pulled.
 
-Output → `reports/report.md` (human) and `reports/findings.json` (machine, in the
-reporting shape Safia's email asks for: description · affected · steps · impact · evidence
-· recommendation · methodology).
+Output → `reports/report.md` (human-readable) and `reports/findings.json` (machine-readable).
 
 ---
 
@@ -59,8 +59,8 @@ reasoning are in [`final/docs/DECISIONS.md`](final/docs/DECISIONS.md).*
 | LLM scan | ~65 % | one call per function — the dominant cost |
 | Verify (LLM) | ~30 % | skeptic pass on survivors |
 
-The LLM is ~95 % of wall-clock, so the biggest wins are **not sending it redundant work**
-(the pre-verify dedup) and **capping its output** (which also fixed GPU overheating).
+> The LLM is ~95 % of the runtime, so the biggest wins are skipping duplicate work (dedup)
+> and capping its output (which also stopped the GPU overheating).
 
 **Who found what** (per source, on two local repos)
 
