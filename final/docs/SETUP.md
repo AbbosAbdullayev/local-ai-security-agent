@@ -1,7 +1,12 @@
 # Setup — running on a fresh machine
 
 The agent has **no pip dependencies** — `final/` uses only the Python standard library.
-You only need three external pieces, all local:
+
+```bash
+git clone <repo-url> && cd local-ai-security-agent
+```
+
+Then set up three external pieces, all local:
 
 ## 1. Python 3.10+
 Any recent CPython. (Developed on 3.13.)
@@ -18,7 +23,7 @@ ollama pull qwen2.5-coder:3b         # optional: lighter/faster, gentler on a la
 A single local binary (no telemetry). Download the release binary for your platform from
 <https://github.com/opengrep/opengrep>, then point the agent at it:
 ```bash
-export OPENGREP_BIN=/path/to/opengrep      # default: ~/.local/opt/opengrep/opengrep
+export OPENGREP_BIN=/path/to/opengrep      # or just add `opengrep` to your PATH
 ```
 
 ## Run
@@ -27,12 +32,17 @@ export OPENGREP_BIN=/path/to/opengrep      # default: ~/.local/opt/opengrep/open
 # or:
 python -m final.reporter <repo-path> --full --model qwen2.5-coder:7b
 ```
+`run.sh` activates the conda env `agent` if it exists; otherwise it just uses your current
+Python — no conda required.
 
 ## Notes
 - **`--env <conda-env>`** enables the library scanner (finds hidden sinks like
   `YOLO()→torch.load`). It reads the *target repo's* installed libraries, so point it at the
   environment where that repo's dependencies live.
 - **`--sleep N`** pauses N seconds after each LLM call — use it on a GPU-limited laptop.
+- **Config/IaC scanning** (part of `--full`) is optional: it needs the community rule packs
+  under `benchmark/community_rules/`, which aren't shipped. Without them, the secrets and
+  model-pickle checks still run.
 - **Everything is local:** the model runs in Ollama, the parser is a local binary, and no
   data leaves the machine. Dependency-CVE / git-history scanners that would upload data to
   third parties are deliberately excluded.
