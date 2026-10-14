@@ -28,5 +28,5 @@ if [ "$#" -eq 0 ]; then
 fi
 
 echo "▶ scanning: $REPO"
-python -m final.reporter "$REPO" "$@"
+python3 -m final.reporter "$REPO" "$@"
 echo "✓ done."
