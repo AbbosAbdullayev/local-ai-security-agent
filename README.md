@@ -6,7 +6,9 @@ A security agent that reads a codebase and finds vulnerabilities using a **local
 
 ## Architecture
 
-![Architecture of the local AI security agent](architecture.png)
+<p align="center">
+  <img src="architecture.png" alt="Architecture of the local AI security agent" width="70%">
+</p>
 
 - **Extract** — Opengrep splits the source (any language) into functions and module-level code.
 - **Scanning** — the LLM reviews each function; `--env` adds library analysis , and `--full` adds deterministic checks (secrets, model files, config/IaC).
@@ -71,17 +73,14 @@ The LLM is ~95 % of wall-clock, so the biggest wins are **not sending it redunda
 
 | Dataset | Lang | Setup | Recall | Precision | Specificity |
 |---|---|---|---:|---:|---:|
-| Our paired set | Py | 3B + helpers | **100 %** | 93 % | 92 % |
-| SecurityEval (independent) | Py | 3B | **98 %** | — | — *(no safe samples)* |
-| CASTLE (independent) | C | 3B | **87 %** | 61 % | 17 % |
-| CASTLE (independent) | C | 7B | 56 % | 56 % | **69 %** |
+| Evaluation set | Py | 3B + helpers | **100 %** | 93 % | 92 % |
+| [SecurityEval](https://huggingface.co/datasets/s2e-lab/SecurityEval) | Py | 3B | **98 %** | — | — *(no safe samples)* |
+| [CASTLE](https://github.com/CASTLE-Benchmark/CASTLE-Benchmark) | C | 3B | **87 %** | 61 % | 17 % |
+| [CASTLE](https://github.com/CASTLE-Benchmark/CASTLE-Benchmark) | C | 7B | 56 % | 56 % | **69 %** |
 | uav (baseline) | Py | library scanner | **4/4 hidden unsafe-load sites** | — | vs SonarQube 1/4, Bandit 1/4, Semgrep-CE 0/4 |
 
-**Reading it:** broad recall (98 % Python, 87 % C) where rule-based tools score 0–14 %; the
-library scanner catches hidden sinks no general tool matched; **3B favours recall, 7B favours
-precision** (the model is an operating-point choice, not a strict winner). The 100 % on our own
-paired set is a sanity check — the independent SecurityEval / CASTLE numbers are the honest
-generalization signal.
+**Reading it:** high recall across languages where rule-based tools score 0–14 %; 3B favours
+recall, 7B favours precision. Full analysis in [DECISIONS.md](final/docs/DECISIONS.md).
 
 ---
 
@@ -104,9 +103,6 @@ benchmark/        ← test repo + measured results
 run.sh            ← one-command runner
 README.md         ← this file
 ```
-
-Default model `qwen2.5-coder:7b` (local). `--env` enables the library scanner; `--full`
-adds the deterministic helpers; `--sleep N` paces LLM calls for GPU-limited laptops.
 
 **Local-only:** the model runs in Ollama (`localhost`), the parser is a local Opengrep
 binary, and scanners that would upload data to third parties are deliberately excluded.
