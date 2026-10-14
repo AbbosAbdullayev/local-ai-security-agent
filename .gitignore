@@ -41,6 +41,9 @@ chrome_langchain_db/
 /openant-style/
 /docs/
 /targets/
+# scratch copies of the docs at the repo root; the real one is final/docs/DECISIONS.md
+/DECISIONS.md
+/DECISIONS (1).md
 
 # --- Editor/OS ---
 .vscode/

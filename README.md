@@ -1,7 +1,10 @@
 # Local AI Security Agent Case Study
 
-A security agent that reads a codebase and finds vulnerabilities using a **local** model
-(Ollama) — **everything runs offline; nothing leaves the machine.**
+A security agent that reads a codebase and finds vulnerabilities, security and potential
+risks using a **local** model (Ollama).
+
+- everything runs offline
+- nothing leaves the machine
 
 
 ## Architecture
@@ -40,8 +43,6 @@ python -m final.reporter <repo> --model qwen2.5-coder:7b --env <conda-env> --ful
 python -m final.reporter <repo> --model qwen2.5-coder:3b --full --sleep 1
 ```
 
-Prereq: `ollama serve` running locally with `qwen2.5-coder:7b` (or `:3b`) pulled.
-
 Output → `reports/report.md` (human-readable) and `reports/findings.json` (machine-readable).
 
 ---
@@ -59,8 +60,7 @@ reasoning are in [`final/docs/DECISIONS.md`](final/docs/DECISIONS.md).*
 | LLM scan | ~65 % | one call per function — the dominant cost |
 | Verify (LLM) | ~30 % | skeptic pass on survivors |
 
-> The LLM is ~95 % of the runtime, so the biggest wins are skipping duplicate work (dedup)
-> and capping its output (which also stopped the GPU overheating).
+> - **The LLM is ~95 % of the runtime.** Biggest wins: skipping duplicate work (dedup) and capping its output (which also stopped the GPU overheating).
 
 **Who found what** (per source, on two local repos)
 
@@ -72,7 +72,7 @@ reasoning are in [`final/docs/DECISIONS.md`](final/docs/DECISIONS.md).*
 **Detection quality** (independent datasets)
 
 | Dataset | Lang | Setup | Recall | Precision | Specificity |
-|---|---|---|---:|---:|---:|
+|---|:---:|:---:|:---:|:---:|:---:|
 | Evaluation set | Py | 3B + helpers | **100 %** | 93 % | 92 % |
 | [SecurityEval](https://huggingface.co/datasets/s2e-lab/SecurityEval) | Py | 3B | **98 %** | — | — *(no safe samples)* |
 | [CASTLE](https://github.com/CASTLE-Benchmark/CASTLE-Benchmark) | C | 3B | **87 %** | 61 % | 17 % |
@@ -84,14 +84,25 @@ recall, 7B favours precision. Full analysis in [DECISIONS.md](final/docs/DECISIO
 
 ---
 
-## Read next
+## Output format
 
-- **[`final/docs/CASE_STUDY_TRACK.md`](final/docs/CASE_STUDY_TRACK.md)** — the thinking
-  journey: what I reviewed, the papers behind it, what I tried and **rejected** (and a failed
-  experiment I learned from), how I merged, and the final contribution.
-- **[`final/docs/DECISIONS.md`](final/docs/DECISIONS.md)** — architecture, step-by-step file
-  map, how to run, output formats, and results (time distribution, per-source contribution,
-  recall/precision across independent datasets).
+`findings.json` — one record per finding:
+
+```json
+{
+  "description":        "what the weakness is",
+  "affected":           "path/file.py:line",
+  "cwe":                "CWE-502",
+  "severity":           "high",
+  "steps_to_reproduce": "a safe trigger, e.g. load a crafted .pt checkpoint",
+  "impact":             "what an attacker gains",
+  "evidence":           { "code": "...", "evidence_level": "flow-supported",
+                          "source": "llm-scan", "verifier": "reachable — ..." },
+  "recommendation":     "the fix",
+  "methodology":        "Opengrep parse + qwen2.5-coder:7b (local) + verify",
+  "kept":               true
+}
+```
 
 ---
 
@@ -106,3 +117,5 @@ README.md         ← this file
 
 **Local-only:** the model runs in Ollama (`localhost`), the parser is a local Opengrep
 binary, and scanners that would upload data to third parties are deliberately excluded.
+
+Deeper docs → [how it was built](final/docs/CASE_STUDY_TRACK.md) · [architecture & results](final/docs/DECISIONS.md)
